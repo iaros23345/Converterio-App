@@ -1,0 +1,313 @@
+================================================================================
+  CONVERTERIO DESKTOP v1.0.0 — DOCUMENTATION (PC VERSION)
+================================================================================
+
+Converterio Desktop is a native desktop application for batch conversion of
+images, video, animations, audio, and Telegram vector stickers (.TGS).
+Built with C# / WPF (.NET 10) featuring a classic 2000s desktop UI style.
+
+Platform:      Windows 10 / 11 (64-bit), .NET 10 (net10.0-windows, WPF)
+Version:       1.0.0
+Media Engine:  bundled static tools\ffmpeg.exe (FFmpeg 9.0.2) +
+               native C# modules for .ICO and .TGS
+Solution:      ConverterioDesktop.slnx
+
+
+--------------------------------------------------------------------------------
+1. QUICK START & LAUNCH
+--------------------------------------------------------------------------------
+
+Requirements:
+  - Windows 10 / 11 (x64)
+  - To run the prebuilt .exe: .NET 10 Desktop Runtime
+  - To build from source: .NET 10 SDK
+  - ffmpeg.exe is already bundled in tools\ffmpeg.exe and is automatically
+    copied next to the executable on build.
+
+Ways to launch:
+  1) Run "Converterio Desktop.bat" in the project root folder.
+  2) Run directly:
+     ConverterioDesktop\bin\Release\net10.0-windows\ConverterioDesktop.exe
+  3) Pass files/folders via command line or drop them onto the .exe:
+     ConverterioDesktop.exe "C:\path\video.mov" "C:\path\images_folder"
+
+Build from source:
+  dotnet build ConverterioDesktop.slnx -c Release
+
+Built-in self-test mode (--verify):
+  ConverterioDesktop.exe --verify "<report_dir>" "<samples_dir>"
+  If test.jpg, test.mov, test.gif, and test.webm exist in <samples_dir>,
+  the app converts them (JPG->PNG, MOV->MP4, GIF->WebM, WebM->TGS, JPG->ICO,
+  TGS->PNG) and saves report.txt, ui_empty.png, and ui_loaded.png in
+  <report_dir>.
+
+
+--------------------------------------------------------------------------------
+2. USER INTERFACE OVERVIEW
+--------------------------------------------------------------------------------
+
+Window size: 1060x740 (minimum 840x600).
+
+The main window is organized into 5 simple areas:
+
+  1) Top menu bar:
+     - File: add files (Ctrl+O), add folder, open output folder,
+       choose output folder, exit.
+     - Edit: apply format to all, reset statuses, remove selected (Del),
+       clear queue.
+     - Convert: convert all (Ctrl+Enter), convert selected, stop (Esc),
+       validate selected TGS.
+     - Presets: quick access to all 16 built-in presets.
+     - Help: "About Converterio Desktop" dialog with FFmpeg status check.
+
+  2) Top toolbar:
+     - Buttons: "+ Add files", "Folder...", "Remove", "Clear".
+     - Category filter: All formats, Images, Video & GIF, TGS Stickers, Audio.
+     - Target format dropdown with color swatch indicator.
+     - "Apply to all" button — assigns the selected format to every queued file.
+     - On the right: FFmpeg status badge and Cv logo.
+
+  3) Main workspace (queue + preview):
+     - Left queue table: File | Conversion | Dimensions | Size | Status.
+       When empty, displays a simple Drag & Drop area.
+     - Top right preview panel: thumbnail of the selected file, alpha
+       checkerboard toggle, conversion pair badge, metadata summary,
+       "Convert this" and "Show" (reveal in Explorer) buttons.
+     - Bottom right: "Quick Presets" list for one-click configuration.
+
+  4) Bottom settings panel (4 tabs):
+     - General
+     - Video & Audio
+     - TGS Stickers (Telegram)
+     - Log
+
+  5) Bottom action bar:
+     - Overall progress bar, completion percentage, and live status text.
+     - Buttons: "Open folder", "Stop", "Convert".
+
+Keyboard shortcuts:
+  Ctrl + O      — add files
+  Ctrl + Enter  — convert the entire queue
+  Esc           — cancel current conversion
+  Delete        — remove selected file (when focus is not in a text box)
+
+Drag & Drop:
+  You can drag individual files or entire folders directly into the window
+  (scans the top level of each folder for supported extensions).
+
+
+--------------------------------------------------------------------------------
+3. SUPPORTED FORMATS
+--------------------------------------------------------------------------------
+
+Input extensions (auto-detected):
+  Images:      .jpg, .jpeg, .jpe, .png, .bmp, .dib, .tif, .tiff, .webp,
+               .ico, .tga, .avif, .jfif, .ppm, .pgm
+  Video/Anim.: .mp4, .m4v, .mov, .qt, .webm, .mkv, .avi, .flv, .f4v,
+               .wmv, .asf, .mpg, .mpeg, .ts, .m2ts, .3gp, .ogv, .gif
+  Stickers:    .tgs, .json (Lottie)
+  Audio:       .mp3, .wav, .flac, .ogg, .oga, .aac, .m4a, .wma, .opus,
+               .aiff, .aif, .alac, .amr
+
+Default suggested target format when adding files:
+  JPG -> PNG, PNG -> JPG, MOV -> MP4, GIF -> WebM, WebM -> MP4,
+  TGS -> WebM, JSON -> TGS, WAV/FLAC/OGG -> MP3, MP3 -> FLAC.
+
+Output formats — Images:
+  png   PNG (lossless)        .png    FFmpeg PNG (compression_level 6), Alpha
+  jpg   JPEG (photo)          .jpg    FFmpeg JPEG with alpha matte fill
+  webp  WebP (image)          .webp   libwebp (lossless at 100%), Alpha
+  bmp   BMP (Bitmap)          .bmp    bmp
+  tiff  TIFF (print)          .tiff   tiff (LZW), Alpha
+  ico   ICO (Windows icon)    .ico    native IcoWriter (256..16px), Alpha
+  tga   TGA (Targa)           .tga    targa, Alpha
+  avif  AVIF (AV1 still)      .avif   libaom-av1 (still-picture 1), Alpha
+
+Output formats — Video & Animation:
+  mp4_h264    MP4 (H.264 / AVC)        .mp4   libx264 (yuv420p) + aac
+  mov_h264    QuickTime MOV (H.264)    .mov   libx264 (yuv420p) + aac
+  mp4_h265    MP4 (H.265 / HEVC)       .mp4   libx265 (hvc1, yuv420p) + aac
+  mov_prores  QuickTime ProRes 422     .mov   prores_ks (profile 2) + pcm_s16le
+  webm_vp9    WebM (VP9 + Alpha)       .webm  libvpx-vp9 (yuva420p) + libopus
+  webm_vp8    WebM (VP8)               .webm  libvpx + libvorbis
+  webm_tg     WebM TG Video Sticker    .webm  VP9 Alpha, 512px, 30 fps, <=3s
+  gif         GIF (animated)           .gif   palettegen + paletteuse (Bayer)
+  webp_anim   WebP (animated)          .webp  libwebp_anim, Alpha
+  mkv         MKV (Matroska H.264)     .mkv   libx264 + aac
+  avi         AVI (MPEG-4 / Xvid)      .avi   mpeg4 (-vtag XVID) + libmp3lame
+  flv         FLV (Flash Video)        .flv   flv + libmp3lame (44.1 kHz)
+  wmv         WMV (Windows Media)      .wmv   wmv2 + wmav2
+
+Output formats — Telegram Stickers:
+  tgs          TGS (Telegram sticker)  .tgs   vector Lottie GZIP (<=64 KB)
+  lottie_json  JSON (Lottie vector)    .json  pretty-printed Lottie JSON
+
+Output formats — Audio (including audio extraction from video):
+  mp3   MP3 (up to 320 kbps)   .mp3   libmp3lame
+  wav   WAV (PCM 44.1 kHz)     .wav   pcm_s16le
+  flac  FLAC (lossless)        .flac  flac (compression_level 5)
+  ogg   OGG (Vorbis)           .ogg   libvorbis
+  aac   AAC (ADTS)             .aac   aac
+  m4a   M4A (Apple / AAC)      .m4a   aac (+faststart)
+  opus  OGG/Opus (voice)       .opus  libopus (up to 256 kbps)
+
+
+--------------------------------------------------------------------------------
+4. BUILT-IN PRESETS (16)
+--------------------------------------------------------------------------------
+
+  1)  JPG -> PNG (lossless)         Original size, keep alpha
+  2)  PNG -> JPG (88%)              Quality 88%, white matte (#FFFFFF)
+  3)  MOV / QuickTime -> H.264      MP4, CRF 21, audio 192 kbps, FastStart
+  4)  QuickTime -> H.264 720p       MP4, CRF 23, fit 720p, audio 160k, FastStart
+  5)  GIF -> WebM (VP9 + Alpha)     WebM, CRF 28, keep alpha, no audio
+  6)  WebM -> TGS (Telegram <=64KB) 8 colors, detail 5, 30 fps, grid 96, step 2
+  7)  Telegram Video Sticker (WebM) 512px, 30 fps, CRF 32, alpha, 0-3s, no audio
+  8)  Video -> GIF animation (HQ)   15 fps, fit 480p, loop, no audio
+  9)  Image -> WebP (85%)           Quality 85%, keep alpha
+  10) Image -> ICO (256px)          Multi-size ICO, keep aspect & alpha
+  11) Video -> H.265 (HEVC)         MP4 HEVC, CRF 25, FastStart
+  12) Retro: Flash Video (FLV)      FLV, CRF 24, audio 128 kbps
+  13) TGS -> WebM (VP9 Alpha)       30 fps, CRF 26, keep alpha, no audio
+  14) TGS -> Lottie JSON            Decompress GZIP to readable JSON
+  15) Audio/Video -> MP3 320k       Audio bitrate 320 kbps
+  16) Audio -> FLAC (lossless)      Lossless archive format
+
+
+--------------------------------------------------------------------------------
+5. CONVERSION SETTINGS
+--------------------------------------------------------------------------------
+
+"General" tab:
+  - Save to:
+      * Subfolder /converted — creates a subfolder next to each source file.
+      * Same as source       — saves directly in the source directory.
+      * Custom folder...     — saves all outputs into one chosen folder.
+  - On conflict: Rename (_1), Overwrite, or Skip.
+  - Suffix: appended before the output extension.
+  - Resize: Original, Fit 512px, Fit 1080p, Fit 720p, Fit 480p, or
+    Custom WxH (16-7680 x 16-4320, with keep aspect ratio option).
+  - Quality: 10-100% (used for JPG, WebP, Animated WebP, AVIF).
+  - Keep alpha: preserves transparency where supported by the target format.
+
+"Video & Audio" tab:
+  - CRF (compression): 14-40 (lower = higher quality; default 23).
+    For WebM VP9, CRF + 4 is applied automatically.
+  - FPS: Original, 15, 24, 25, 30, 60.
+  - Video bitrate: 0 = auto (CRF), otherwise fixed target bitrate (kbps).
+  - Audio bitrate: 128, 192, 256, 320 kbps (Opus capped at 256 kbps).
+  - Strip audio (-an): removes the audio track.
+  - Loop GIF / WebP: enables infinite looping (-loop 0).
+  - FastStart for MP4 / MOV: moves moov atom to the start (-movflags +faststart).
+  - Trim Start / End (sec): 0 for End means full duration.
+  - JPG matte background: white (#FFFFFF), black (#000000), or gray (#808080).
+
+"TGS Stickers (Telegram)" tab:
+  - Palette colors: 2-16 (default 8).
+  - Detail: 1-10 (controls RDP simplification tolerance & noise area filter).
+  - Trace grid: 48-128 px (default 96px).
+  - Sticker FPS: 30 or 60 fps.
+  - Frame step: 1-4 (samples every Nth frame).
+  - Auto-optimize under 64 KB: runs up to 6 progressive optimization passes
+    to keep the gzipped .tgs within Telegram's 64 KB limit.
+
+"Log" tab:
+  - Shows the full FFmpeg command and console output, or the TGS vectorizer
+    pass summary for the selected file. Includes Copy and Clear buttons.
+
+
+--------------------------------------------------------------------------------
+6. TELEGRAM STICKERS (.TGS AND WEBM TG)
+--------------------------------------------------------------------------------
+
+Converting to .TGS:
+  - From .json (Lottie): sets "tgs": 1, minifies JSON, and compresses with
+    GZipStream (CompressionLevel.SmallestSize).
+  - From video / GIF / image:
+    1) Extracts RGBA frames via FFmpeg (transparent VP9 WebM explicitly uses
+       -c:v libvpx-vp9 as input decoder to preserve the alpha plane).
+    2) Builds a shared palette (K-means++, ignores pixels with alpha < 128).
+    3) Traces closed vector contours per color using the Even-Odd fill rule
+       (r: 2) so holes stay properly punched out.
+    4) Simplifies contours with Ramer-Douglas-Peucker (RDP) and writes pure
+       vector Lottie shape layers (ty: 4) with zero embedded raster assets.
+    5) Orders shapes by bounding-box area (outer shapes underneath, fine
+       details on top).
+    6) Compresses the result with GZIP.
+
+Telegram validation (ValidateTgsFile):
+  - File size <= 64 KB (65,536 bytes)
+  - Canvas: one side equals 512 px and both sides <= 512 px
+  - Frame rate is 30 or 60 fps
+  - Duration <= 3.0 seconds
+  - No forbidden raster image assets (assets[].p)
+
+Converting back from .TGS / .JSON:
+  - To images: built-in Lottie shape renderer (sh, rc, el, fl, st, gr) using
+    WPF DrawingVisual.
+  - To video / GIF / WebP: renders a PNG sequence and encodes with FFmpeg.
+
+Telegram video stickers (WebM TG):
+  - libvpx-vp9, yuva420p (with alpha), max 512px, 30 fps, <= 3s, no audio.
+  - Checks the recommended 256 KB guideline after encoding.
+
+
+--------------------------------------------------------------------------------
+7. PROJECT STRUCTURE
+--------------------------------------------------------------------------------
+
+converterio\
+  Converterio Desktop.bat        — quick launcher for the Release .exe
+  ConverterioDesktop.slnx        — .NET 10 solution
+  tools\
+    ffmpeg.exe                   — bundled static FFmpeg
+  ConverterioDesktop\
+    ConverterioDesktop.csproj    — WPF .NET 10 project configuration
+    DOCUMENTATION.md             — documentation (Russian, Markdown)
+    DOCUMENTATION.txt            — documentation (Russian, plain text)
+    DOCUMENTATION.en.txt         — documentation (English, plain text)
+    App.xaml / App.xaml.cs       — entry point, CLI args, and --verify mode
+    Assets\
+      app.ico                    — application icon (256..16px)
+      logo.png                   — logo for the About dialog
+    Models\
+      FormatCatalog.cs           — format catalog & default target suggestions
+      PresetDefinition.cs        — 16 built-in presets
+      ConversionSettings.cs      — conversion settings model
+      ConversionJob.cs           — queue item, statuses, and metadata
+    Services\
+      FfmpegService.cs           — FFmpeg discovery, probing, thumbnails, CLI
+      IcoWriter.cs               — native multi-size Windows ICO writer
+      TgsConverterService.cs     — TGS/Lottie vectorizer, validator, renderer
+      ConversionEngine.cs        — batch dispatcher & output path resolution
+    Themes\
+      Classic2000sTheme.xaml     — 2000s chrome & Aqua UI styles
+    Views\
+      MainWindow.xaml / .cs      — main application window
+      AboutWindow.xaml / .cs     — About dialog
+
+
+--------------------------------------------------------------------------------
+8. FFMPEG DISCOVERY & TROUBLESHOOTING
+--------------------------------------------------------------------------------
+
+ffmpeg.exe lookup order:
+  1) <exe_dir>\tools\ffmpeg.exe
+  2) <exe_dir>\ffmpeg.exe
+  3) ..\..\..\..\tools\ffmpeg.exe (when running from bin\Release\...)
+  4) ..\tools\ffmpeg.exe
+  5) System PATH environment variable
+
+Common issues:
+  - "No FFmpeg" badge: ensure tools\ffmpeg.exe is next to the executable
+    or add ffmpeg.exe to your PATH.
+  - WebM TG exceeds 256 KB: shorten duration ("Trim End") or raise CRF on
+    the "Video & Audio" tab.
+  - Vector .TGS looks blocky: increase "Detail" to 8-10 and "Trace grid" to
+    112-128 px.
+  - Odd video dimensions for H.264/H.265/AVI: automatically rounded to even
+    numbers (trunc(iw/2)*2).
+  - Existing files are not overwritten: change "On conflict" on the "General"
+    tab (defaults to "Rename (_1)").
+
+================================================================================

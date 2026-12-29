@@ -1,0 +1,629 @@
+<Window x:Class="ConverterioDesktop.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ConverterioDesktop.Views"
+        Title="Converterio Desktop"
+        Icon="/Assets/app.ico"
+        Width="1060" Height="740"
+        MinWidth="840" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        AllowDrop="True"
+        DragOver="Window_DragOver"
+        Drop="Window_Drop"
+        KeyDown="Window_KeyDown"
+        Background="#E2E2E2">
+
+    <Window.Resources>
+        <local:HexToBrushConverter x:Key="HexToBrush"/>
+        <local:StatusToBrushConverter x:Key="StatusToBrush"/>
+    </Window.Resources>
+
+    <Grid SnapsToDevicePixels="True">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>   <!-- Классическое меню -->
+            <RowDefinition Height="Auto"/>   <!-- Простой верхний тулбар -->
+            <RowDefinition Height="*"/>      <!-- Таблица очереди + карточка предпросмотра -->
+            <RowDefinition Height="Auto"/>   <!-- Простая панель настроек (вкладки) -->
+            <RowDefinition Height="Auto"/>   <!-- Прогресс и кнопка «Конвертировать» -->
+        </Grid.RowDefinitions>
+
+        <!-- ============================================================ -->
+        <!--  1. КЛАССИЧЕСКОЕ МЕНЮ                                        -->
+        <!-- ============================================================ -->
+        <Menu Grid.Row="0">
+            <MenuItem Header="Файл">
+                <MenuItem Header="Добавить файлы...&#x09;Ctrl+O" Click="AddFiles_Click"/>
+                <MenuItem Header="Добавить папку..." Click="AddFolder_Click"/>
+                <Separator/>
+                <MenuItem Header="Открыть папку результата" Click="OpenOutputFolder_Click"/>
+                <MenuItem Header="Выбрать папку сохранения..." Click="BrowseOutputFolder_Click"/>
+                <Separator/>
+                <MenuItem Header="Выход" Click="Exit_Click"/>
+            </MenuItem>
+            <MenuItem Header="Правка">
+                <MenuItem Header="Применить формат ко всем" Click="ApplyFormatToAll_Click"/>
+                <MenuItem Header="Сбросить статусы" Click="ResetStatuses_Click"/>
+                <Separator/>
+                <MenuItem Header="Удалить выбранный&#x09;Del" Click="RemoveSelected_Click"/>
+                <MenuItem Header="Очистить список" Click="ClearQueue_Click"/>
+            </MenuItem>
+            <MenuItem Header="Конвертация">
+                <MenuItem Header="Конвертировать всё&#x09;Ctrl+Enter" Click="ConvertAll_Click"/>
+                <MenuItem Header="Конвертировать выбранный" Click="ConvertSelected_Click"/>
+                <Separator/>
+                <MenuItem Header="Остановить&#x09;Esc" Click="CancelConversion_Click"/>
+                <MenuItem Header="Проверить выбранный TGS" Click="ValidateSelectedTgs_Click"/>
+            </MenuItem>
+            <MenuItem Header="Пресеты" x:Name="MenuPresets"/>
+            <MenuItem Header="Справка">
+                <MenuItem Header="О программе Converterio Desktop..." Click="About_Click"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- ============================================================ -->
+        <!--  2. ПРОСТОЙ ТУЛБАР (как в классических программах нулевых)   -->
+        <!-- ============================================================ -->
+        <Border Grid.Row="1" Background="{StaticResource PanelHeaderBrush}" BorderBrush="#929292" BorderThickness="0,0,0,1" Padding="8,6">
+            <DockPanel>
+                <!-- Справа: компактный логотип и статус FFmpeg -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,2,0">
+                    <Ellipse x:Name="FfmpegDot" Width="8" Height="8" Fill="#36A144" Margin="0,0,5,0"/>
+                    <TextBlock x:Name="TxtFfmpegBadge" Text="FFmpeg готов" FontSize="10.5" Foreground="#333333" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                    <Border Width="24" Height="24" CornerRadius="4" Background="{StaticResource AppRedBadge}" BorderBrush="#6E0B10" BorderThickness="1">
+                        <TextBlock Text="Cv" FontFamily="Arial" FontWeight="Bold" FontSize="11" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                </StackPanel>
+
+                <!-- Слева: основные кнопки и главный выбор формата -->
+                <WrapPanel VerticalAlignment="Center">
+                    <Button Style="{StaticResource AquaButton}" Height="28" Padding="10,2" Margin="0,0,5,0" Click="AddFiles_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="+" FontWeight="Bold" FontSize="13" Margin="0,-1,5,0" Foreground="#0A223D"/>
+                            <TextBlock Text="Добавить файлы" FontWeight="Bold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Content="Папка..." Style="{StaticResource SilverButton}" Height="28" Padding="10,2" Margin="0,0,5,0" Click="AddFolder_Click"/>
+                    <Button Content="Удалить" Style="{StaticResource SilverButton}" Height="28" Padding="9,2" Margin="0,0,5,0" Click="RemoveSelected_Click"/>
+                    <Button Content="Очистить" Style="{StaticResource SilverButton}" Height="28" Padding="9,2" Margin="0,0,10,0" Click="ClearQueue_Click"/>
+
+                    <Rectangle Width="1" Height="20" Fill="#A6A6A6" Margin="0,0,10,0" VerticalAlignment="Center"/>
+
+                    <TextBlock Text="Формат:" VerticalAlignment="Center" FontWeight="Bold" Margin="0,0,6,0" Foreground="#262626"/>
+                    <ComboBox x:Name="CmbFormatCategory" Width="118" Height="24" Margin="0,0,5,0" SelectionChanged="FormatCategory_Changed">
+                        <ComboBoxItem Content="Все форматы" Tag="All"/>
+                        <ComboBoxItem Content="Изображения" Tag="Image"/>
+                        <ComboBoxItem Content="Видео и GIF" Tag="Video"/>
+                        <ComboBoxItem Content="Стикеры TGS" Tag="Sticker"/>
+                        <ComboBoxItem Content="Аудио" Tag="Audio"/>
+                    </ComboBox>
+                    <ComboBox x:Name="CmbTargetFormat" Width="188" Height="24" SelectedValuePath="Id" Margin="0,0,5,0" SelectionChanged="TargetFormat_Changed">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="9" Height="9" CornerRadius="2" Margin="0,0,6,0" VerticalAlignment="Center"
+                                            Background="{Binding SwatchHex, Converter={StaticResource HexToBrush}}"
+                                            BorderBrush="#55000000" BorderThickness="0.6"/>
+                                    <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Content="Ко всем" Style="{StaticResource SilverButton}" Height="24" Padding="8,1"
+                            ToolTip="Назначить выбранный формат всем файлам в списке" Click="ApplyFormatToAll_Click"/>
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ============================================================ -->
+        <!--  3. ОСНОВНАЯ ОБЛАСТЬ: СПИСОК ФАЙЛОВ + ПРЕДПРОСМОТР И ПРЕСЕТЫ -->
+        <!-- ============================================================ -->
+        <Grid Grid.Row="2" Margin="8,8,8,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="460"/>
+                <ColumnDefinition Width="6"/>
+                <ColumnDefinition Width="268" MinWidth="220" MaxWidth="360"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Левая часть: чистая таблица файлов (с подсказкой Dropzone когда пусто) -->
+            <Border Grid.Column="0" Background="#FFFFFF" BorderBrush="#8A8A8A" BorderThickness="1">
+                <Grid>
+                    <ListView x:Name="QueueList"
+                              BorderThickness="0"
+                              Background="#FFFFFF"
+                              SelectionMode="Single"
+                              SelectionChanged="QueueList_SelectionChanged">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="Файл" Width="200">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Border Width="28" Height="16" CornerRadius="2" Margin="0,0,6,0"
+                                                        Background="{Binding TargetFormat.SwatchHex, Converter={StaticResource HexToBrush}}"
+                                                        BorderBrush="#55000000" BorderThickness="0.6">
+                                                    <TextBlock Text="{Binding SourceExtension}" FontSize="7" FontWeight="Bold" Foreground="White"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourcePath}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="Конвертация" Width="98">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding ConversionPairLabel}" FontWeight="Bold" Foreground="#1E5896" VerticalAlignment="Center"/>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="Параметры" Width="96">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding DimensionsLabel}" Foreground="#4D4D4D" FontSize="10.5" VerticalAlignment="Center"/>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="Размер" Width="72">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding SourceSizeLabel}" Foreground="#444444" FontSize="10.5" VerticalAlignment="Center"/>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                                <GridViewColumn Header="Статус" Width="192">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding StatusMessage}" FontSize="10.5" FontWeight="Bold"
+                                                       Foreground="{Binding Status, Converter={StaticResource StatusToBrush}}"
+                                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusMessage}" VerticalAlignment="Center"/>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+
+                    <!-- Простой экран перетаскивания, когда список пуст -->
+                    <StackPanel x:Name="EmptyStatePanel" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
+                        <Border Width="54" Height="54" CornerRadius="10" Background="{StaticResource SilverBtnV}" BorderBrush="#9A9A9A" BorderThickness="1" Margin="0,0,0,10">
+                            <Path Data="M 14,6 L 26,6 L 34,14 L 34,36 L 14,36 Z M 26,6 L 26,14 L 34,14 M 24,20 L 24,31 M 19,25 L 24,20 L 29,25"
+                                  Stroke="#2E6FB8" StrokeThickness="2.2" Width="40" Height="40" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="Перетащите файлы сюда" FontSize="15" FontWeight="Bold" Foreground="#222222" HorizontalAlignment="Center"/>
+                        <TextBlock Text="или нажмите «Добавить файлы» на верхней панели" FontSize="11.5" Foreground="#555555" HorizontalAlignment="Center" Margin="0,4,0,12"/>
+                        <TextBlock Text="JPG → PNG  •  MOV → MP4  •  QuickTime → H.264  •  GIF → WebM  •  WebM → TGS"
+                                   FontSize="10" Foreground="#4A6B8C" HorizontalAlignment="Center" Margin="0,0,0,14"/>
+                        <Button Content="Выбрать файлы..." Style="{StaticResource AquaButton}" HorizontalAlignment="Center" Padding="16,4" Click="AddFiles_Click"/>
+                    </StackPanel>
+
+                    <!-- Подсветка при перетаскивании файлов -->
+                    <Border x:Name="DropOverlay" Visibility="Collapsed" Background="#D8DCEEFF" BorderBrush="#2C6DAA" BorderThickness="2" Margin="3">
+                        <TextBlock Text="Отпустите файлы, чтобы добавить их в список" FontSize="15" FontWeight="Bold" Foreground="#0B335C"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="Transparent" Cursor="SizeWE"/>
+
+            <!-- Правая колонка: Просмотр файла + Быстрые пресеты -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="8"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Карточка предпросмотра -->
+                <Border Grid.Row="0" Background="#F2F2F2" BorderBrush="#8A8A8A" BorderThickness="1">
+                    <StackPanel>
+                        <Border Background="{StaticResource PanelHeaderBrush}" BorderBrush="#A0A0A0" BorderThickness="0,0,0,1" Padding="8,3">
+                            <DockPanel>
+                                <CheckBox DockPanel.Dock="Right" x:Name="ChkPreviewAlpha" Content="Альфа" IsChecked="True" FontSize="10" Click="ToggleChecker_Click"/>
+                                <TextBlock Text="Предпросмотр" FontWeight="Bold" FontSize="11"/>
+                            </DockPanel>
+                        </Border>
+
+                        <Border x:Name="PreviewHost" Height="138" Margin="7,7,7,5" Background="{StaticResource CheckerboardBrush}" BorderBrush="#A6A6A6" BorderThickness="1">
+                            <Grid>
+                                <Image x:Name="PreviewImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                <TextBlock x:Name="TxtNoPreview" Text="Файл не выбран" FontSize="11" Foreground="#777777"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border x:Name="PreviewPairBadge" Background="#2E6FB8" CornerRadius="2" Padding="5,1"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4" Visibility="Collapsed">
+                                    <TextBlock x:Name="TxtPreviewPair" Text="MOV → MP4" FontSize="9.5" FontWeight="Bold" Foreground="White"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Margin="8,0,8,7">
+                            <TextBlock x:Name="TxtPreviewName" Text="—" FontWeight="Bold" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="TxtPreviewInfo" Text="Выберите файл в списке слева" FontSize="10" Foreground="#555555" TextWrapping="Wrap" Margin="0,2,0,4"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="BtnConvertOne" Content="Конвертировать этот" Style="{StaticResource SilverButton}" Height="21" Padding="8,1" FontSize="10"
+                                        IsEnabled="False" Click="ConvertSelected_Click" Margin="0,0,5,0"/>
+                                <Button x:Name="BtnOpenResultFile" Content="Показать" Style="{StaticResource SilverButton}" Height="21" Padding="8,1" FontSize="10"
+                                        Visibility="Collapsed" Click="OpenSelectedResult_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Быстрые пресеты -->
+                <Border Grid.Row="2" Background="#F2F2F2" BorderBrush="#8A8A8A" BorderThickness="1">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Background="{StaticResource PanelHeaderBrush}" BorderBrush="#A0A0A0" BorderThickness="0,0,0,1" Padding="8,3">
+                            <TextBlock Text="Быстрые пресеты" FontWeight="Bold" FontSize="11"/>
+                        </Border>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="6,5">
+                            <ItemsControl x:Name="PresetList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Margin="0,0,0,3" HorizontalContentAlignment="Stretch" Style="{StaticResource SilverButton}"
+                                                Padding="6,2.5" Tag="{Binding Id}" Click="PresetItem_Click">
+                                            <Grid HorizontalAlignment="Stretch">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="9"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Width="5" Margin="0,1,4,1" CornerRadius="1"
+                                                        Background="{Binding SwatchHex, Converter={StaticResource HexToBrush}}"/>
+                                                <StackPanel Grid.Column="1" HorizontalAlignment="Left">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="10.5"/>
+                                                    <TextBlock Text="{Binding Subtitle}" FontSize="9" Foreground="#555555" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- ============================================================ -->
+        <!--  4. ПРОСТАЯ ПАНЕЛЬ НАСТРОЕК (вкладки)                        -->
+        <!-- ============================================================ -->
+        <TabControl x:Name="SettingsTabs" Grid.Row="3" Style="{StaticResource ClassicTabControl}" Margin="8,0,8,6" Height="138">
+            <!-- Вкладка 1: Основные -->
+            <TabItem Header="Основные">
+                <Grid Margin="12,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.25*"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="1.15*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Сохранение -->
+                    <StackPanel Grid.Column="0">
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="108"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Сохранять в:" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CmbOutputMode" Grid.Column="1" SelectedIndex="0" SelectionChanged="OutputMode_Changed">
+                                <ComboBoxItem Content="Подпапку /converted"/>
+                                <ComboBoxItem Content="Рядом с исходником"/>
+                                <ComboBoxItem Content="Указанную папку..."/>
+                            </ComboBox>
+                        </Grid>
+
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="108"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Папка / имя:" VerticalAlignment="Center"/>
+                            <TextBox x:Name="TxtOutputPath" Grid.Column="1" Text="converted" TextChanged="TxtOutputPath_Changed"/>
+                            <Button Grid.Column="2" Content="Обзор..." Style="{StaticResource SilverButton}" Height="20" Padding="8,0" Margin="5,0,0,0" Click="BrowseOutputFolder_Click"/>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="108"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="64"/>
+                                <ColumnDefinition Width="78"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="При совпадении:" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CmbOverwrite" Grid.Column="1" SelectedIndex="0" SelectionChanged="Overwrite_Changed">
+                                <ComboBoxItem Content="Переименовать (_1)"/>
+                                <ComboBoxItem Content="Перезаписать"/>
+                                <ComboBoxItem Content="Пропустить"/>
+                            </ComboBox>
+                            <TextBlock Grid.Column="2" Text="Суффикс:" VerticalAlignment="Center" Margin="10,0,4,0"/>
+                            <TextBox x:Name="TxtSuffix" Grid.Column="3" Text="" TextChanged="TxtSuffix_Changed"/>
+                        </Grid>
+                    </StackPanel>
+
+                    <Rectangle Grid.Column="1" Width="1" Fill="#C8C8C8" HorizontalAlignment="Center"/>
+
+                    <!-- Размер и качество -->
+                    <StackPanel Grid.Column="2">
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="76"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Размер:" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CmbResize" Grid.Column="1" SelectedIndex="0" SelectionChanged="ResizeMode_Changed">
+                                <ComboBoxItem Content="Исходный"/>
+                                <ComboBoxItem Content="До 512px (стикеры)"/>
+                                <ComboBoxItem Content="До 1080p (1920×1080)"/>
+                                <ComboBoxItem Content="До 720p (1280×720)"/>
+                                <ComboBoxItem Content="До 480p (854×480)"/>
+                                <ComboBoxItem Content="Свой размер (Ш×В)"/>
+                            </ComboBox>
+                        </Grid>
+
+                        <Grid Margin="0,0,0,6" x:Name="CustomSizeRow" IsEnabled="False">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="76"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="18"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Ш × В (px):" VerticalAlignment="Center"/>
+                            <TextBox x:Name="TxtWidth" Grid.Column="1" Text="1280" TextChanged="CustomDim_Changed"/>
+                            <TextBlock Grid.Column="2" Text="×" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <TextBox x:Name="TxtHeight" Grid.Column="3" Text="720" TextChanged="CustomDim_Changed"/>
+                            <CheckBox Grid.Column="5" x:Name="ChkKeepAspect" Content="Пропорции" IsChecked="True" Click="SettingsCheck_Changed"/>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="76"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="38"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Качество:" VerticalAlignment="Center"/>
+                            <Slider x:Name="SldQuality" Grid.Column="1" Minimum="10" Maximum="100" Value="88" ValueChanged="SldQuality_ValueChanged"/>
+                            <TextBlock x:Name="TxtQualityVal" Grid.Column="2" Text="88%" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="Bold"/>
+                            <CheckBox Grid.Column="4" x:Name="ChkKeepAlpha" Content="Прозрачность (Alpha)" IsChecked="True" Click="SettingsCheck_Changed"/>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- Вкладка 2: Видео и аудио -->
+            <TabItem Header="Видео и аудио">
+                <Grid Margin="12,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="74"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="30"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="CRF (сжат.):" VerticalAlignment="Center"/>
+                            <Slider x:Name="SldCrf" Grid.Column="1" Minimum="14" Maximum="40" Value="23" ValueChanged="SldCrf_ValueChanged"/>
+                            <TextBlock x:Name="TxtCrfVal" Grid.Column="2" Text="23" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="Bold"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="74"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="FPS:" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CmbFps" Grid.Column="1" SelectedIndex="0" SelectionChanged="Fps_Changed">
+                                <ComboBoxItem Content="Как в исходнике" Tag="0"/>
+                                <ComboBoxItem Content="15 fps" Tag="15"/>
+                                <ComboBoxItem Content="24 fps" Tag="24"/>
+                                <ComboBoxItem Content="25 fps" Tag="25"/>
+                                <ComboBoxItem Content="30 fps" Tag="30"/>
+                                <ComboBoxItem Content="60 fps" Tag="60"/>
+                            </ComboBox>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="74"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Битрейт к/с:" VerticalAlignment="Center"/>
+                            <TextBox x:Name="TxtVideoBitrate" Grid.Column="1" Text="0" ToolTip="0 = авто (CRF)" TextChanged="VideoBitrate_Changed"/>
+                        </Grid>
+                    </StackPanel>
+
+                    <Rectangle Grid.Column="1" Width="1" Fill="#C8C8C8" HorizontalAlignment="Center"/>
+
+                    <StackPanel Grid.Column="2">
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="86"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Битрейт аудио:" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CmbAudioBitrate" Grid.Column="1" SelectedIndex="1" SelectionChanged="AudioBitrate_Changed">
+                                <ComboBoxItem Content="128 kbps" Tag="128"/>
+                                <ComboBoxItem Content="192 kbps" Tag="192"/>
+                                <ComboBoxItem Content="256 kbps" Tag="256"/>
+                                <ComboBoxItem Content="320 kbps" Tag="320"/>
+                            </ComboBox>
+                        </Grid>
+                        <CheckBox x:Name="ChkStripAudio" Content="Удалить звук (-an)" Margin="0,1,0,5" Click="SettingsCheck_Changed"/>
+                        <CheckBox x:Name="ChkLoopGif" Content="Зациклить GIF / WebP" IsChecked="True" Margin="0,0,0,5" Click="SettingsCheck_Changed"/>
+                        <CheckBox x:Name="ChkFastStart" Content="FastStart для MP4 / MOV" IsChecked="True" Click="SettingsCheck_Changed"/>
+                    </StackPanel>
+
+                    <Rectangle Grid.Column="3" Width="1" Fill="#C8C8C8" HorizontalAlignment="Center"/>
+
+                    <StackPanel Grid.Column="4">
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Обрезка с (с):" VerticalAlignment="Center"/>
+                            <TextBox x:Name="TxtTrimStart" Grid.Column="1" Text="0" TextChanged="Trim_Changed"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Обрезка до:" VerticalAlignment="Center"/>
+                            <TextBox x:Name="TxtTrimEnd" Grid.Column="1" Text="0" ToolTip="0 = до конца файла" TextChanged="Trim_Changed"/>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Фон для JPG:" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CmbJpgBg" Grid.Column="1" SelectedIndex="0" SelectionChanged="JpgBg_Changed">
+                                <ComboBoxItem Content="Белый (#FFFFFF)" Tag="#FFFFFF"/>
+                                <ComboBoxItem Content="Чёрный (#000000)" Tag="#000000"/>
+                                <ComboBoxItem Content="Серый (#808080)" Tag="#808080"/>
+                            </ComboBox>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- Вкладка 3: Стикеры TGS -->
+            <TabItem Header="Стикеры TGS (Telegram)">
+                <Grid Margin="12,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.2*"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="1.1*"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <Grid Margin="0,0,0,5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="96"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="32"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Цветов палитры:" VerticalAlignment="Center"/>
+                            <Slider x:Name="SldTgsColors" Grid.Column="1" Minimum="2" Maximum="16" Value="8" ValueChanged="TgsSlider_Changed"/>
+                            <TextBlock x:Name="TxtTgsColorsVal" Grid.Column="2" Text="8" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="Bold"/>
+                        </Grid>
+                        <Grid Margin="0,0,0,5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="96"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="32"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Детализация:" VerticalAlignment="Center"/>
+                            <Slider x:Name="SldTgsDetail" Grid.Column="1" Minimum="1" Maximum="10" Value="5" ValueChanged="TgsSlider_Changed"/>
+                            <TextBlock x:Name="TxtTgsDetailVal" Grid.Column="2" Text="5" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="Bold"/>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="96"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="40"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Сетка трассир.:" VerticalAlignment="Center"/>
+                            <Slider x:Name="SldTgsGrid" Grid.Column="1" Minimum="48" Maximum="128" Value="96" TickFrequency="8" ValueChanged="TgsSlider_Changed"/>
+                            <TextBlock x:Name="TxtTgsGridVal" Grid.Column="2" Text="96px" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="Bold"/>
+                        </Grid>
+                    </StackPanel>
+
+                    <Rectangle Grid.Column="1" Width="1" Fill="#C8C8C8" HorizontalAlignment="Center"/>
+
+                    <StackPanel Grid.Column="2">
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="82"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="FPS стикера:" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CmbTgsFps" Grid.Column="1" SelectedIndex="0" SelectionChanged="TgsCombo_Changed">
+                                <ComboBoxItem Content="30 fps (рекомендуется)" Tag="30"/>
+                                <ComboBoxItem Content="60 fps (плавнее)" Tag="60"/>
+                            </ComboBox>
+                        </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="82"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Шаг кадров:" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CmbTgsFrameStep" Grid.Column="1" SelectedIndex="1" SelectionChanged="TgsCombo_Changed">
+                                <ComboBoxItem Content="Каждый кадр (1)" Tag="1"/>
+                                <ComboBoxItem Content="Каждый 2-й кадр (2)" Tag="2"/>
+                                <ComboBoxItem Content="Каждый 3-й кадр (3)" Tag="3"/>
+                                <ComboBoxItem Content="Каждый 4-й кадр (4)" Tag="4"/>
+                            </ComboBox>
+                        </Grid>
+                        <CheckBox x:Name="ChkTgsAuto64" Content="Авто-сжатие под 64 КБ" IsChecked="True" Click="SettingsCheck_Changed"/>
+                    </StackPanel>
+
+                    <Rectangle Grid.Column="3" Width="1" Fill="#C8C8C8" HorizontalAlignment="Center"/>
+
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="Лимит Telegram: 64 КБ" FontWeight="Bold" Foreground="#006FA6" Margin="0,0,0,5"/>
+                        <ProgressBar x:Name="TgsSizeBar" Maximum="64" Value="0" Height="13" Margin="0,0,0,5"/>
+                        <TextBlock x:Name="TxtTgsValidation" Text="Создаёт чистый векторный Lottie TGS без встроенных растровых картинок." FontSize="10" Foreground="#444444" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- Вкладка 4: Лог -->
+            <TabItem Header="Лог">
+                <Grid Margin="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="TxtLog" Grid.Column="0" IsReadOnly="True"
+                             FontFamily="Consolas, Courier New" FontSize="10.5"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                             TextWrapping="NoWrap" VerticalContentAlignment="Top"
+                             Background="#FAFAFA" Padding="6,4"/>
+                    <StackPanel Grid.Column="1" Margin="8,0,0,0" Width="92">
+                        <Button Content="Копировать" Style="{StaticResource SilverButton}" Margin="0,0,0,5" Click="CopyLog_Click"/>
+                        <Button Content="Очистить" Style="{StaticResource SilverButton}" Click="ClearLog_Click"/>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <!-- ============================================================ -->
+        <!--  5. НИЖНЯЯ ПАНЕЛЬ ПРОГРЕССА И ЗАПУСКА                        -->
+        <!-- ============================================================ -->
+        <Border Grid.Row="4" Background="{StaticResource PanelHeaderBrush}" BorderBrush="#8A8A8A" BorderThickness="0,1,0,0" Padding="10,7">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,14,0">
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock DockPanel.Dock="Right" x:Name="TxtOverallPct" Text="0%" FontWeight="Bold" FontSize="10.5" Foreground="#204D78"/>
+                        <TextBlock x:Name="TxtStatusBar" Text="Готов. Перетащите файлы или нажмите «Добавить файлы»." FontSize="10.5" Foreground="#222222"/>
+                    </DockPanel>
+                    <ProgressBar x:Name="OverallProgress" Height="13" Minimum="0" Maximum="100" Value="0"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Открыть папку" Style="{StaticResource SilverButton}" Height="32" Padding="12,2" Margin="0,0,6,0" Click="OpenOutputFolder_Click"/>
+                    <Button Content="Стоп" Style="{StaticResource SilverButton}" Height="32" Padding="14,2" Margin="0,0,6,0" Click="CancelConversion_Click"/>
+                    <Button x:Name="BtnConvertAll" Content="Конвертировать" Style="{StaticResource AquaButton}" Height="32" MinWidth="136" FontSize="12" Click="ConvertAll_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

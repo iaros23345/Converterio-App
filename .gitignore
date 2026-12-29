@@ -1,0 +1,23 @@
+# .NET / Visual Studio
+bin/
+obj/
+*.user
+*.suo
+*.cache
+*.log
+.vs/
+.vscode/
+
+# Publish outputs
+publish/
+*.msix
+*.appx
+
+# Bundled large binaries (see tools/README.txt)
+tools/ffmpeg.exe
+tools/ffprobe.exe
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store
