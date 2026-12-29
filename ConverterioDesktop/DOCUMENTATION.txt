@@ -1,5 +1,5 @@
 ================================================================================
-  CONVERTERIO DESKTOP v1.0.0 — ДОКУМЕНТАЦИЯ (ВЕРСИЯ ДЛЯ ПК)
+  CONVERTERIO DESKTOP v0.9.0 — ДОКУМЕНТАЦИЯ (ВЕРСИЯ ДЛЯ ПК + CLI)
 ================================================================================
 
 Converterio Desktop — нативное настольное приложение для пакетной конвертации
@@ -8,7 +8,10 @@ Converterio Desktop — нативное настольное приложени
 2000-х годов.
 
 Платформа:     Windows 10 / 11 (64-бит), .NET 10 (net10.0-windows, WPF)
-Версия:        1.0.0
+Версия:        0.9.0 (предыдущая: 0.8.1)
+Языки UI/CLI:  Русский (RU), English (EN), Español (ES), Français (FR),
+               हिन्दी (HI), Português (PT)
+CLI-версия:    ConverterioCLI.exe / "Converterio CLI.bat"
 Медиа-движок:  встроенный статический tools\ffmpeg.exe (FFmpeg 9.0.2) +
                нативные C#-модули для .ICO и .TGS
 Решение:       ConverterioDesktop.slnx
@@ -34,6 +37,44 @@ Converterio Desktop — нативное настольное приложени
 
 Сборка из исходников:
   dotnet build ConverterioDesktop.slnx -c Release
+
+Что нового в v0.9.0 (предыдущая версия: v0.8.1):
+  - Добавлены 6 языков с мгновенным переключением и сохранением выбора:
+    RU (Русский), EN (English), ES (Español), FR (Français), HI (हिन्दी),
+    PT (Português). Переключатель доступен в верхней панели и в меню "Язык".
+  - Добавлена отдельная терминальная CLI-версия: ConverterioCLI.exe и
+    лаунчер "Converterio CLI.bat" (также пункт "Инструменты -> Открыть
+    CLI-терминал" в главном окне).
+  - Обновлены документация и лицензия.
+
+Консольная версия (Converterio CLI):
+  ConverterioCLI help
+  ConverterioCLI version
+  ConverterioCLI formats
+  ConverterioCLI presets
+  ConverterioCLI probe <файл>
+  ConverterioCLI validate-tgs <файл.tgs>
+  ConverterioCLI convert <файлы|папки|*.ext> --to <format_id> [опции]
+  ConverterioCLI convert <файлы|папки|*.ext> --preset <preset_id> [опции]
+
+  Опции convert:
+    --to <id>                целевой формат (png, jpg, mp4_h264, webm_vp9, tgs...)
+    --preset <id>            пресет (mov_to_mp4, gif_to_webm, webm_to_tgs...)
+    -o, --out <папка>        папка вывода
+    -s, --suffix <текст>     суффикс имени файла
+    -q, --quality <10..100>  качество (по умолчанию 88)
+    --crf <14..40>           CRF для видео (по умолчанию 23)
+    --fps <число>            частота кадров (0 = как в исходнике)
+    --resize <режим>         orig | 512 | 1080 | 720 | 480
+    --no-alpha               отключить альфа-канал
+    --no-audio               удалить звук (-an)
+    --overwrite | --skip     поведение при совпадении имени
+    --tgs-colors <2..16>     цвета палитры TGS
+    --tgs-detail <1..10>     детализация контуров TGS
+    --tgs-grid <48..128>     сетка трассировки TGS
+    --tgs-fps <30|60>        FPS стикера TGS
+    --tgs-step <1..4>        шаг кадров TGS
+    -l, --lang <код>         язык терминала: ru | en | es | fr | hi | pt
 
 Служебный режим самопроверки (--verify):
   ConverterioDesktop.exe --verify "<папка_отчёта>" "<папка_с_примерами>"

@@ -3,7 +3,9 @@
 **Converterio Desktop** — нативное настольное приложение для пакетной конвертации изображений, видео, анимации, аудио и векторных стикеров Telegram (`.TGS`). Написано на **C# / WPF (.NET 10)** с классическим интерфейсом в стиле приложений 2000-х годов (светло-серый хром, рельефные рамки, глянцевые элементы Aqua).
 
 - **Платформа:** Windows (x64), `.NET 10` (`net10.0-windows`, WPF)
-- **Версия:** `1.0.0`
+- **Версия:** `0.9.0` (предыдущая: `0.8.1`)
+- **Языки интерфейса и CLI:** Русский (`RU`), Английский (`EN`), Испанский (`ES`), Французский (`FR`), Хинди (`HI`), Португальский (`PT`)
+- **CLI-версия:** `ConverterioCLI.exe` / `Converterio CLI.bat`
 - **Медиа-движок:** встроенный статический `tools\ffmpeg.exe` (FFmpeg 9.0.2) + нативные C#-модули для `.ICO` и `.TGS`
 - **Решение:** `ConverterioDesktop.slnx`
 
@@ -34,6 +36,27 @@ dotnet build ConverterioDesktop.slnx -c Release
 ```text
 ConverterioDesktop\bin\Release\net10.0-windows\ConverterioDesktop.exe
 ```
+
+### Что нового в v0.9.0 (по сравнению с v0.8.1)
+- Добавлены **6 языков** с мгновенным переключением без перезапуска и автосохранением выбора: **Русский (`ru`)**, **English (`en`)**, **Español (`es`)**, **Français (`fr`)**, **हिन्दी (`hi`)**, **Português (`pt`)**.
+- Добавлена отдельная **терминальная CLI-версия** — `ConverterioCLI.exe` и лаунчер `Converterio CLI.bat`, а также пункт меню **«Инструменты → Открыть CLI-терминал»**.
+- Обновлены документация (`DOCUMENTATION.md`, `DOCUMENTATION.txt`, `DOCUMENTATION.en.txt`) и лицензия (`LICENSE.txt`).
+
+### Консольная версия (Converterio CLI)
+```powershell
+ConverterioCLI.exe help
+ConverterioCLI.exe version
+ConverterioCLI.exe formats
+ConverterioCLI.exe presets
+ConverterioCLI.exe probe video.mov
+ConverterioCLI.exe validate-tgs sticker.tgs
+ConverterioCLI.exe convert photo.jpg --to png
+ConverterioCLI.exe convert clip.mov --preset mov_to_mp4 -o out
+ConverterioCLI.exe convert anim.gif --to webm_vp9 --no-audio
+ConverterioCLI.exe convert sticker.webm --to tgs --tgs-colors 8 --tgs-detail 6
+ConverterioCLI.exe convert *.jpg --to webp -q 85 --lang en
+```
+Доступные флаги для `convert`: `--to`, `--preset`, `-o/--out`, `-s/--suffix`, `-q/--quality`, `--crf`, `--fps`, `--resize (orig|512|1080|720|480)`, `--no-alpha`, `--no-audio`, `--overwrite`, `--skip`, `--tgs-colors`, `--tgs-detail`, `--tgs-grid`, `--tgs-fps`, `--tgs-step`, `-l/--lang (ru|en|es|fr|hi|pt)`.
 
 ### Служебный режим самопроверки
 Для автоматического прогона тестовых конвертаций и снятия скриншотов UI предусмотрен ключ `--verify`:

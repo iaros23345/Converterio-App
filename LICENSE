@@ -1,6 +1,7 @@
 MIT License
 
 Copyright (c) 2026 Converterio Software
+Product: Converterio Desktop & Converterio CLI (v0.9.0)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,6 +20,18 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+-------------------------------------------------------------------------------
+RELEASE NOTES / VERSION HISTORY
+-------------------------------------------------------------------------------
+
+- v0.9.0: Added 6 UI/CLI languages (Russian, English, Spanish, French, Hindi,
+          Portuguese) with live switching and persistence; added standalone
+          terminal edition (ConverterioCLI.exe / Converterio CLI.bat);
+          updated documentation and license.
+- v0.8.1: Initial desktop release (WPF .NET 10, classic 2000s UI, FFmpeg
+          integration, native multi-size ICO writer, Telegram TGS vectorizer
+          and validator).
 
 -------------------------------------------------------------------------------
 THIRD-PARTY NOTICES

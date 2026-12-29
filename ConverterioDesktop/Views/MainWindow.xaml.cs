@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private readonly FfmpegService _ffmpeg;
     private readonly TgsConverterService _tgs;
     private readonly ConversionEngine _engine;
+    private readonly LocalizationService _loc = LocalizationService.Instance;
 
     private CancellationTokenSource? _cts;
     private bool _isConverting;
@@ -36,17 +37,6 @@ public partial class MainWindow : Window
 
         QueueList.ItemsSource = Jobs;
 
-        if (_ffmpeg.IsAvailable)
-        {
-            FfmpegDot.Fill = new SolidColorBrush(Color.FromRgb(54, 161, 68));
-            TxtFfmpegBadge.Text = "FFmpeg готов";
-        }
-        else
-        {
-            FfmpegDot.Fill = new SolidColorBrush(Color.FromRgb(209, 52, 56));
-            TxtFfmpegBadge.Text = "Нет FFmpeg";
-        }
-
         // Пресеты в меню и правой панели
         PresetList.ItemsSource = PresetCatalog.All;
         foreach (var preset in PresetCatalog.All)
@@ -56,11 +46,246 @@ public partial class MainWindow : Window
             MenuPresets.Items.Add(mi);
         }
 
+        // Языки (6 языков: RU, EN, ES, FR, HI, PT)
+        CmbLanguage.ItemsSource = LocalizationService.Languages;
+        foreach (var lang in LocalizationService.Languages)
+        {
+            var lmi = new MenuItem { Header = $"{lang.ShortCode} — {lang.NativeName}", Tag = lang.Code, IsCheckable = true };
+            lmi.Click += LanguageMenuItem_Click;
+            MenuLanguage.Items.Add(lmi);
+        }
+        SelectLanguageInControls(_loc.CurrentCode);
+
+        _loc.LanguageChanged += OnLanguageChanged;
+
         // Категории и форматы
         CmbFormatCategory.SelectedIndex = 0;
         RefreshFormatList(MediaCategory.Unknown, selectFormatId: "png");
         UpdateEmptyState();
+        ApplyLocalization();
         _suppressUiEvents = false;
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _loc.LanguageChanged -= OnLanguageChanged;
+        base.OnClosed(e);
+    }
+
+    // =========================================================================
+    //  Мультиязычность (RU / EN / ES / FR / HI / PT)
+    // =========================================================================
+
+    private void OnLanguageChanged()
+    {
+        _suppressUiEvents = true;
+        SelectLanguageInControls(_loc.CurrentCode);
+        ApplyLocalization();
+        _suppressUiEvents = false;
+    }
+
+    private void SelectLanguageInControls(string code)
+    {
+        var idx = 0;
+        for (int i = 0; i < LocalizationService.Languages.Count; i++)
+            if (LocalizationService.Languages[i].Code == code) { idx = i; break; }
+        CmbLanguage.SelectedIndex = idx;
+
+        foreach (var item in MenuLanguage.Items)
+        {
+            if (item is MenuItem mi)
+                mi.IsChecked = string.Equals(mi.Tag?.ToString(), code, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    private void Language_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressUiEvents || CmbLanguage.SelectedItem is not LanguageOption opt) return;
+        _loc.SetLanguage(opt.Code);
+    }
+
+    private void LanguageMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem mi && mi.Tag is string code)
+            _loc.SetLanguage(code);
+    }
+
+    private void ApplyLocalization()
+    {
+        Title = $"{AppInfo.Name} v{AppInfo.Version}";
+
+        // Меню
+        MenuFile.Header = _loc["menu_file"];
+        MiAddFiles.Header = _loc["menu_add_files"];
+        MiAddFolder.Header = _loc["menu_add_folder"];
+        MiOpenOut.Header = _loc["menu_open_out"];
+        MiChooseOut.Header = _loc["menu_choose_out"];
+        MiExit.Header = _loc["menu_exit"];
+
+        MenuEdit.Header = _loc["menu_edit"];
+        MiApplyAll.Header = _loc["menu_apply_all"];
+        MiResetStatus.Header = _loc["menu_reset_status"];
+        MiRemove.Header = _loc["menu_remove"];
+        MiClear.Header = _loc["menu_clear"];
+
+        MenuConvert.Header = _loc["menu_convert"];
+        MiConvertAll.Header = _loc["menu_convert_all"];
+        MiConvertOne.Header = _loc["menu_convert_one"];
+        MiStop.Header = _loc["menu_stop"];
+        MiCheckTgs.Header = _loc["menu_check_tgs"];
+
+        MenuPresets.Header = _loc["menu_presets"];
+        MenuTools.Header = _loc["menu_tools"];
+        MiOpenCli.Header = _loc["menu_open_cli"];
+        MenuLanguage.Header = _loc["menu_language"];
+        MenuHelp.Header = _loc["menu_help"];
+        MiAbout.Header = _loc["menu_about"];
+
+        // Тулбар
+        TxtBtnAddFiles.Text = _loc["btn_add_files"];
+        BtnFolder.Content = _loc["btn_folder"];
+        BtnRemove.Content = _loc["btn_remove"];
+        BtnClear.Content = _loc["btn_clear"];
+        LblToolbarFormat.Text = _loc["lbl_format"];
+        BtnApplyAll.Content = _loc["btn_apply_all"];
+        BtnApplyAll.ToolTip = _loc["tip_apply_all"];
+
+        if (_ffmpeg.IsAvailable)
+        {
+            FfmpegDot.Fill = new SolidColorBrush(Color.FromRgb(54, 161, 68));
+            TxtFfmpegBadge.Text = _loc["ffmpeg_ready"];
+        }
+        else
+        {
+            FfmpegDot.Fill = new SolidColorBrush(Color.FromRgb(209, 52, 56));
+            TxtFfmpegBadge.Text = _loc["ffmpeg_missing"];
+        }
+
+        // Категории
+        CiCatAll.Content = _loc["cat_all"];
+        CiCatImg.Content = _loc["cat_image"];
+        CiCatVid.Content = _loc["cat_video"];
+        CiCatStk.Content = _loc["cat_sticker"];
+        CiCatAud.Content = _loc["cat_audio"];
+
+        // Колонки
+        ColFile.Header = _loc["col_file"];
+        ColConversion.Header = _loc["col_conversion"];
+        ColParams.Header = _loc["col_params"];
+        ColSize.Header = _loc["col_size"];
+        ColStatus.Header = _loc["col_status"];
+
+        // Пустой экран
+        TxtEmptyTitle.Text = _loc["empty_title"];
+        TxtEmptySub.Text = _loc["empty_sub"];
+        BtnPickFiles.Content = _loc["btn_pick_files"];
+        TxtDropOverlay.Text = _loc["drop_overlay"];
+
+        // Предпросмотр и пресеты
+        TxtHdrPreview.Text = _loc["hdr_preview"];
+        ChkPreviewAlpha.Content = _loc["chk_alpha"];
+        BtnConvertOne.Content = _loc["btn_convert_one"];
+        BtnOpenResultFile.Content = _loc["btn_show_file"];
+        TxtHdrPresets.Text = _loc["hdr_presets"];
+
+        // Вкладки
+        TabGeneral.Header = _loc["tab_general"];
+        TabVideoAudio.Header = _loc["tab_video_audio"];
+        TabTgs.Header = _loc["tab_tgs"];
+        TabLog.Header = _loc["tab_log"];
+
+        // Основные
+        LblSaveTo.Text = _loc["lbl_save_to"];
+        CiOutSub.Content = _loc["out_subfolder"];
+        CiOutSame.Content = _loc["out_same"];
+        CiOutCustom.Content = _loc["out_custom"];
+        LblFolderName.Text = _loc["lbl_folder_name"];
+        BtnBrowse.Content = _loc["btn_browse"];
+        LblConflict.Text = _loc["lbl_conflict"];
+        CiOvRename.Content = _loc["ov_rename"];
+        CiOvOverwrite.Content = _loc["ov_overwrite"];
+        CiOvSkip.Content = _loc["ov_skip"];
+        LblSuffix.Text = _loc["lbl_suffix"];
+        LblResize.Text = _loc["lbl_resize"];
+        CiRzOrig.Content = _loc["rz_orig"];
+        CiRz512.Content = _loc["rz_512"];
+        CiRz1080.Content = _loc["rz_1080"];
+        CiRz720.Content = _loc["rz_720"];
+        CiRz480.Content = _loc["rz_480"];
+        CiRzCustom.Content = _loc["rz_custom"];
+        LblWH.Text = _loc["lbl_wh"];
+        ChkKeepAspect.Content = _loc["chk_aspect"];
+        LblQuality.Text = _loc["lbl_quality"];
+        ChkKeepAlpha.Content = _loc["chk_keep_alpha"];
+
+        // Видео и аудио
+        LblCrf.Text = _loc["lbl_crf"];
+        LblFps.Text = _loc["lbl_fps"];
+        CiFpsSrc.Content = _loc["fps_source"];
+        LblVBitrate.Text = _loc["lbl_vbitrate"];
+        LblABitrate.Text = _loc["lbl_abitrate"];
+        ChkStripAudio.Content = _loc["chk_strip_audio"];
+        ChkLoopGif.Content = _loc["chk_loop_gif"];
+        ChkFastStart.Content = _loc["chk_faststart"];
+        LblTrimStart.Text = _loc["lbl_trim_start"];
+        LblTrimEnd.Text = _loc["lbl_trim_end"];
+        LblJpgBg.Text = _loc["lbl_jpg_bg"];
+        CiBgWhite.Content = _loc["bg_white"];
+        CiBgBlack.Content = _loc["bg_black"];
+        CiBgGray.Content = _loc["bg_gray"];
+
+        // TGS
+        LblTgsColors.Text = _loc["lbl_tgs_colors"];
+        LblTgsDetail.Text = _loc["lbl_tgs_detail"];
+        LblTgsGrid.Text = _loc["lbl_tgs_grid"];
+        LblTgsFps.Text = _loc["lbl_tgs_fps"];
+        CiTgs30.Content = _loc["tgs_fps_30"];
+        CiTgs60.Content = _loc["tgs_fps_60"];
+        LblTgsStep.Text = _loc["lbl_tgs_step"];
+        CiStep1.Content = _loc["tgs_step_1"];
+        CiStep2.Content = _loc["tgs_step_2"];
+        CiStep3.Content = _loc["tgs_step_3"];
+        CiStep4.Content = _loc["tgs_step_4"];
+        ChkTgsAuto64.Content = _loc["chk_tgs_auto64"];
+        LblTgsLimit.Text = _loc["lbl_tgs_limit"];
+
+        // Лог и нижняя панель
+        BtnCopyLog.Content = _loc["btn_copy"];
+        BtnClearLog.Content = _loc["btn_clear"];
+        BtnOpenFolder.Content = _loc["btn_open_folder"];
+        BtnStop.Content = _loc["btn_stop"];
+        BtnConvertAll.Content = _loc["btn_convert"];
+
+        RefreshSelectionPreview(SelectedJob);
+        if (!_isConverting && Jobs.Count == 0)
+            SetStatus(_loc["status_ready"]);
+    }
+
+    // =========================================================================
+    //  Запуск CLI-терминала
+    // =========================================================================
+
+    private void OpenCli_Click(object sender, RoutedEventArgs e)
+    {
+        var baseDir = AppContext.BaseDirectory;
+        string[] candidates =
+        [
+            Path.Combine(baseDir, "ConverterioCLI.exe"),
+            Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", "..", "ConverterioCLI", "bin", "Release", "net10.0-windows", "ConverterioCLI.exe")),
+        ];
+        var cliExe = candidates.FirstOrDefault(File.Exists);
+        if (cliExe == null)
+        {
+            MessageBox.Show(this, _loc["cli_missing"], AppInfo.CliName, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var args = $"/k \"\"{cliExe}\" --lang {_loc.CurrentCode} help\"";
+        Process.Start(new ProcessStartInfo("cmd.exe", args)
+        {
+            WorkingDirectory = Path.GetDirectoryName(cliExe)!,
+            UseShellExecute = true
+        });
     }
 
     // =========================================================================
@@ -71,7 +296,7 @@ public partial class MainWindow : Window
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Выберите файлы для конвертации",
+            Title = _loc["dlg_open_files"],
             Filter = FormatCatalog.FileDialogFilter,
             Multiselect = true
         };
@@ -81,7 +306,7 @@ public partial class MainWindow : Window
 
     private void AddFolder_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFolderDialog { Title = "Выберите папку с файлами" };
+        var dlg = new OpenFolderDialog { Title = _loc["dlg_open_folder"] };
         if (dlg.ShowDialog(this) == true && Directory.Exists(dlg.FolderName))
         {
             var files = Directory.EnumerateFiles(dlg.FolderName, "*.*", SearchOption.TopDirectoryOnly)
@@ -89,7 +314,7 @@ public partial class MainWindow : Window
                 .ToArray();
             if (files.Length == 0)
             {
-                MessageBox.Show(this, "В выбранной папке не найдено поддерживаемых файлов.", "Converterio Desktop", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, _loc["no_supported_files"], AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             _ = AddPathsAsync(files);
@@ -119,7 +344,7 @@ public partial class MainWindow : Window
 
         UpdateEmptyState();
         QueueList.SelectedItem = added[0];
-        SetStatus($"Добавлено файлов: {added.Count}. Чтение параметров...");
+        SetStatus(_loc.Format("status_added_probing", added.Count));
 
         foreach (var job in added)
         {
@@ -127,7 +352,7 @@ public partial class MainWindow : Window
             if (QueueList.SelectedItem == job)
                 RefreshSelectionPreview(job);
         }
-        SetStatus($"Готов к конвертации. Файлов в списке: {Jobs.Count}.");
+        SetStatus(_loc.Format("status_ready_count", Jobs.Count));
     }
 
     private void TryEnqueue(string path, string? forceTargetId, List<ConversionJob> added)
@@ -195,13 +420,14 @@ public partial class MainWindow : Window
         if (job == null)
         {
             PreviewImage.Source = null;
-            TxtNoPreview.Text = "Файл не выбран";
+            TxtNoPreview.Text = _loc["no_file_selected"];
             TxtNoPreview.Visibility = Visibility.Visible;
             PreviewPairBadge.Visibility = Visibility.Collapsed;
             TxtPreviewName.Text = "—";
-            TxtPreviewInfo.Text = "Выберите файл в списке слева";
+            TxtPreviewInfo.Text = _loc["select_file_hint"];
             BtnConvertOne.IsEnabled = false;
             BtnOpenResultFile.Visibility = Visibility.Collapsed;
+            UpdateTgsValidationUi(null);
             return;
         }
 
@@ -222,13 +448,13 @@ public partial class MainWindow : Window
         else if (job.SourceCategory == MediaCategory.Audio)
         {
             PreviewImage.Source = null;
-            TxtNoPreview.Text = "Аудиофайл ♪";
+            TxtNoPreview.Text = _loc["audio_file_label"];
             TxtNoPreview.Visibility = Visibility.Visible;
         }
         else
         {
             PreviewImage.Source = null;
-            TxtNoPreview.Text = "Нет предпросмотра";
+            TxtNoPreview.Text = _loc["no_preview_label"];
             TxtNoPreview.Visibility = Visibility.Visible;
         }
 
@@ -248,7 +474,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            TxtTgsValidation.Text = "Создаёт чистый векторный Lottie TGS без встроенных растровых картинок.";
+            TxtTgsValidation.Text = _loc["tgs_hint_default"];
             TxtTgsValidation.Foreground = new SolidColorBrush(Color.FromRgb(68, 68, 68));
             TgsSizeBar.Value = 0;
         }
@@ -312,7 +538,7 @@ public partial class MainWindow : Window
         if (job != null)
         {
             job.TargetFormatId = formatId;
-            if (job.Status == JobStatus.Done) { job.Status = JobStatus.Waiting; job.Progress = 0; job.StatusMessage = "Готов"; }
+            if (job.Status == JobStatus.Done) { job.Status = JobStatus.Waiting; job.Progress = 0; job.StatusMessage = _loc["job_waiting"]; }
             RefreshSelectionPreview(job);
         }
         else if (Jobs.Count > 0)
@@ -330,10 +556,10 @@ public partial class MainWindow : Window
         foreach (var j in Jobs)
         {
             j.TargetFormatId = formatId;
-            if (j.Status == JobStatus.Done) { j.Status = JobStatus.Waiting; j.Progress = 0; j.StatusMessage = "Готов"; }
+            if (j.Status == JobStatus.Done) { j.Status = JobStatus.Waiting; j.Progress = 0; j.StatusMessage = _loc["job_waiting"]; }
         }
         if (SelectedJob != null) RefreshSelectionPreview(SelectedJob);
-        SetStatus($"Формат {FormatCatalog.GetById(formatId).ShortLabel} применён ко всем файлам ({Jobs.Count}).");
+        SetStatus(_loc.Format("status_applied_all", FormatCatalog.GetById(formatId).ShortLabel, Jobs.Count));
     }
 
     private void PresetItem_Click(object sender, RoutedEventArgs e)
@@ -360,11 +586,11 @@ public partial class MainWindow : Window
         _suppressUiEvents = false;
 
         ApplyTargetFormat(preset.TargetFormatId);
-        SetStatus($"Применён пресет: {preset.Title}");
+        SetStatus(_loc.Format("status_preset_applied", preset.Title));
     }
 
     // =========================================================================
-    //  Запуск конвертации
+    //  Конвертация
     // =========================================================================
 
     private async void ConvertAll_Click(object sender, RoutedEventArgs e)
@@ -442,11 +668,12 @@ public partial class MainWindow : Window
 
             OverallProgress.Value = 100;
             TxtOverallPct.Text = "100%";
-            SetStatus($"Готово! Успешно: {done}" + (errors > 0 ? $", ошибок: {errors}" : "."));
+            var summary = _loc.Format("status_done_summary", done) + (errors > 0 ? _loc.Format("status_errors_suffix", errors) : ".");
+            SetStatus(summary);
         }
         catch (OperationCanceledException)
         {
-            SetStatus("Конвертация остановлена.");
+            SetStatus(_loc["status_stopped"]);
         }
         finally
         {
@@ -467,7 +694,7 @@ public partial class MainWindow : Window
     {
         OverallProgress.Value = total > 0 ? done * 100.0 / total : 0;
         TxtOverallPct.Text = $"{OverallProgress.Value:0}%";
-        SetStatus($"Готово! Успешно: {done}/{total}.");
+        SetStatus(_loc.Format("status_done_summary", $"{done}/{total}"));
         UpdateEmptyState();
     }
 
@@ -496,7 +723,7 @@ public partial class MainWindow : Window
         RefreshSelectionPreview(null);
         OverallProgress.Value = 0;
         TxtOverallPct.Text = "0%";
-        SetStatus("Список очищен.");
+        SetStatus(_loc["status_cleared"]);
     }
 
     private void ResetStatuses_Click(object sender, RoutedEventArgs e)
@@ -506,7 +733,7 @@ public partial class MainWindow : Window
             if (j.IsActive) continue;
             j.Status = JobStatus.Waiting;
             j.Progress = 0;
-            j.StatusMessage = "Готов";
+            j.StatusMessage = _loc["job_waiting"];
         }
     }
 
@@ -525,7 +752,7 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder))
             Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
         else
-            SetStatus("Папка результата ещё не создана — сначала сконвертируйте файл.");
+            SetStatus(_loc["status_no_out_dir"]);
     }
 
     private void OpenSelectedResult_Click(object sender, RoutedEventArgs e)
@@ -537,7 +764,7 @@ public partial class MainWindow : Window
 
     private void BrowseOutputFolder_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFolderDialog { Title = "Выберите папку сохранения результатов" };
+        var dlg = new OpenFolderDialog { Title = _loc["dlg_save_folder"] };
         if (dlg.ShowDialog(this) == true)
         {
             _settings.OutputFolderMode = OutputFolderMode.Custom;
@@ -561,14 +788,14 @@ public partial class MainWindow : Window
 
         if (target == null)
         {
-            MessageBox.Show(this, "Выберите .TGS файл или файл, уже сконвертированный в .TGS.", "Проверка Telegram TGS", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, _loc["tgs_select_hint"], "Telegram TGS", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         var (ok, summary) = TgsConverterService.ValidateTgsFile(target);
         if (job != null) { job.TgsValid = ok; job.TgsValidationInfo = summary; UpdateTgsValidationUi(job); }
         SettingsTabs.SelectedIndex = 2;
-        MessageBox.Show(this, summary, ok ? "Telegram TGS — OK!" : "Telegram TGS — Есть замечания", MessageBoxButton.OK,
+        MessageBox.Show(this, summary, ok ? "Telegram TGS — OK!" : "Telegram TGS", MessageBoxButton.OK,
             ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
     }
 
@@ -618,7 +845,7 @@ public partial class MainWindow : Window
         {
             OutputFolderMode.Subfolder => _settings.OutputSubfolderName,
             OutputFolderMode.Custom => _settings.CustomOutputFolder,
-            _ => "(рядом с исходным файлом)"
+            _ => _loc["same_dir_placeholder"]
         };
         TxtOutputPath.IsEnabled = _settings.OutputFolderMode != OutputFolderMode.SameAsSource;
         _suppressUiEvents = false;

@@ -1,5 +1,5 @@
 ================================================================================
-  CONVERTERIO DESKTOP v1.0.0 — DOCUMENTATION (PC VERSION)
+  CONVERTERIO DESKTOP v0.9.0 — DOCUMENTATION (PC & CLI EDITION)
 ================================================================================
 
 Converterio Desktop is a native desktop application for batch conversion of
@@ -7,7 +7,10 @@ images, video, animations, audio, and Telegram vector stickers (.TGS).
 Built with C# / WPF (.NET 10) featuring a classic 2000s desktop UI style.
 
 Platform:      Windows 10 / 11 (64-bit), .NET 10 (net10.0-windows, WPF)
-Version:       1.0.0
+Version:       0.9.0 (previous: 0.8.1)
+Languages:     Russian (RU), English (EN), Spanish (ES), French (FR),
+               Hindi (HI), Portuguese (PT)
+CLI Edition:   ConverterioCLI.exe / "Converterio CLI.bat"
 Media Engine:  bundled static tools\ffmpeg.exe (FFmpeg 9.0.2) +
                native C# modules for .ICO and .TGS
 Solution:      ConverterioDesktop.slnx
@@ -33,6 +36,43 @@ Ways to launch:
 
 Build from source:
   dotnet build ConverterioDesktop.slnx -c Release
+
+What's new in v0.9.0 (previous: v0.8.1):
+  - Added 6 languages with instant live switching and saved preference:
+    RU (Russian), EN (English), ES (Spanish), FR (French), HI (Hindi),
+    PT (Portuguese). Available on the toolbar and in the "Language" menu.
+  - Added a dedicated terminal CLI edition: ConverterioCLI.exe and
+    "Converterio CLI.bat" (also "Tools -> Open CLI terminal" in the GUI).
+  - Updated documentation and license.
+
+Terminal CLI Edition (Converterio CLI):
+  ConverterioCLI help
+  ConverterioCLI version
+  ConverterioCLI formats
+  ConverterioCLI presets
+  ConverterioCLI probe <file>
+  ConverterioCLI validate-tgs <file.tgs>
+  ConverterioCLI convert <files|folders|*.ext> --to <format_id> [options]
+  ConverterioCLI convert <files|folders|*.ext> --preset <preset_id> [options]
+
+  Convert options:
+    --to <id>                target format (png, jpg, mp4_h264, webm_vp9, tgs...)
+    --preset <id>            preset ID (mov_to_mp4, gif_to_webm, webm_to_tgs...)
+    -o, --out <dir>          output directory
+    -s, --suffix <text>      filename suffix before extension
+    -q, --quality <10..100>  image quality (default: 88)
+    --crf <14..40>           video CRF (default: 23)
+    --fps <num>              target FPS (0 = source)
+    --resize <mode>          orig | 512 | 1080 | 720 | 480
+    --no-alpha               disable alpha channel
+    --no-audio               strip audio track (-an)
+    --overwrite | --skip     conflict handling policy
+    --tgs-colors <2..16>     TGS palette colors
+    --tgs-detail <1..10>     TGS contour detail
+    --tgs-grid <48..128>     TGS trace grid size
+    --tgs-fps <30|60>        TGS sticker FPS
+    --tgs-step <1..4>        TGS frame step
+    -l, --lang <code>        CLI language: ru | en | es | fr | hi | pt
 
 Built-in self-test mode (--verify):
   ConverterioDesktop.exe --verify "<report_dir>" "<samples_dir>"
